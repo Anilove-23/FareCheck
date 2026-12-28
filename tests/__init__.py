@@ -1,0 +1,1 @@
+"""FareCheck API automated tests."""

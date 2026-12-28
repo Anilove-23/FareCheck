@@ -1,1 +1,19 @@
+# Datasets
 cleaned_taxi_data.csv
+
+# Python virtual environments & caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.coverage
+htmlcov/
+.ipynb_checkpoints/
+
+# Local environment & logs
+.env
+.env.*
+!.env.example
+*.log

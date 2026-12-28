@@ -1,0 +1,18 @@
+# Core ML stack (pinned to match pipeline.pkl trained in Python 3.12 / FareEnv)
+numpy==2.5.5
+scipy==1.18.1
+pandas==3.1.2
+scikit-learn==1.10.0
+joblib==1.6.0
+
+# Web API & Validation
+fastapi==0.170.0
+uvicorn[standard]==0.58.0
+pydantic==2.14.4
+pydantic-settings==2.16.4
+python-multipart==0.0.37
+python-dotenv==1.2.5
+
+# Testing
+httpx==0.29.0
+pytest==9.2.0

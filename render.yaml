@@ -1,0 +1,30 @@
+services:
+  - type: web
+    name: farecheck-api
+    runtime: docker
+    plan: free
+    healthCheckPath: /health
+    autoDeploy: false
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: MODEL_PATH
+        value: pipeline.pkl
+      - key: AUDIT_ENGINE_PATH
+        value: audit_engine.pkl
+      - key: LOG_LEVEL
+        value: INFO
+      - key: RATE_LIMIT_ENABLED
+        value: "true"
+      - key: RATE_LIMIT_REQUESTS
+        value: "120"
+      - key: RATE_LIMIT_WINDOW_SECONDS
+        value: "60"
+      - key: MAX_UPLOAD_SIZE_MB
+        value: "25"
+      - key: MAX_CSV_ROWS
+        value: "50000"
+      - key: CORS_ORIGINS
+        value: http://localhost:3000,http://localhost:5173
+      - key: API_KEY
+        sync: false

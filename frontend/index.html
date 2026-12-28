@@ -1,0 +1,648 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>FareCheck — Taxi Fare Prediction &amp; Receipt Auditing</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main-content">Skip to main content</a>
+
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="10" width="18" height="8" rx="2"/>
+            <path d="M5 10l2-4h10l2 4"/>
+            <path d="M9 6V4h6v2"/>
+            <circle cx="7.5" cy="18" r="1.5"/>
+            <circle cx="16.5" cy="18" r="1.5"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="brand-title">FareCheck</h1>
+          <p class="brand-subtitle">Fare Prediction &amp; Receipt Auditing</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <div id="health-pill" class="health-pill" role="status" aria-live="polite" title="API health status">
+          <span class="health-dot" aria-hidden="true"></span>
+          <span id="health-text">Checking API…</span>
+        </div>
+
+        <button id="api-key-btn" type="button" class="btn btn-ghost btn-sm" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="7.5" cy="15.5" r="4.5"/>
+            <path d="M10.7 12.3L21 2M18 5l2 2M15 8l2 2"/>
+          </svg>
+          <span>API Key</span>
+        </button>
+
+        <button id="theme-toggle" type="button" class="btn btn-ghost btn-sm btn-icon" aria-label="Toggle color theme" title="Toggle light/dark theme">
+          <svg class="icon-sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="12" cy="12" r="4"/>
+            <path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>
+          </svg>
+        </button>
+
+        <a href="/docs" target="_blank" rel="noopener" class="btn btn-ghost btn-sm">
+          <span>API Docs</span>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main-content" class="container main-shell">
+    <nav class="tabs-bar" aria-label="FareCheck tools">
+      <div class="tablist" role="tablist" aria-orientation="horizontal">
+        <button id="tab-predict" class="tab" role="tab" type="button" aria-selected="true" aria-controls="panel-predict" data-tab="predict">
+          Predict Fare
+        </button>
+        <button id="tab-audit" class="tab" role="tab" type="button" aria-selected="false" aria-controls="panel-audit" data-tab="audit" tabindex="-1">
+          Single Audit
+        </button>
+        <button id="tab-bulk" class="tab" role="tab" type="button" aria-selected="false" aria-controls="panel-bulk" data-tab="bulk" tabindex="-1">
+          Bulk CSV Audit
+        </button>
+        <button id="tab-priority" class="tab" role="tab" type="button" aria-selected="false" aria-controls="panel-priority" data-tab="priority" tabindex="-1">
+          Priority Queue
+        </button>
+        <button id="tab-model" class="tab" role="tab" type="button" aria-selected="false" aria-controls="panel-model" data-tab="model" tabindex="-1">
+          Model &amp; Evaluate
+        </button>
+      </div>
+    </nav>
+
+    <div id="global-alert" class="alert alert-error" role="alert" hidden>
+      <div class="alert-content">
+        <strong id="global-alert-title">Error</strong>
+        <p id="global-alert-message"></p>
+      </div>
+      <button id="global-alert-close" type="button" class="btn-dismiss" aria-label="Dismiss message">×</button>
+    </div>
+
+    <!-- PANEL 1: PREDICT -->
+    <section id="panel-predict" class="tabpanel" role="tabpanel" aria-labelledby="tab-predict">
+      <div class="grid-two">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Predict Base Fare</h2>
+              <p class="muted">Estimate the expected metered base fare (excluding tip) using the trained 25-feature Ridge pipeline.</p>
+            </div>
+          </div>
+
+          <div class="chip-row" aria-label="Sample trips">
+            <span class="chip-label">Presets:</span>
+            <button type="button" class="chip" data-preset="midtown">Midtown 3 mi</button>
+            <button type="button" class="chip" data-preset="jfk">Queens Airport</button>
+            <button type="button" class="chip" data-preset="overnight">Overnight Trip</button>
+          </div>
+
+          <form id="predict-form" class="form-grid" novalidate>
+            <div class="field">
+              <label for="p-pickup">Pickup time (NYC local)</label>
+              <input id="p-pickup" name="pickup" type="datetime-local" step="1" value="2019-04-03T12:00:00" required>
+            </div>
+
+            <div class="field">
+              <label for="p-dropoff">Dropoff time (NYC local)</label>
+              <input id="p-dropoff" name="dropoff" type="datetime-local" step="1" value="2019-04-03T12:18:00" required>
+            </div>
+
+            <div class="field">
+              <label for="p-distance">Distance (miles)</label>
+              <input id="p-distance" name="distance" type="number" step="0.01" min="0.01" max="36.7" value="3.0" required>
+            </div>
+
+            <div class="field">
+              <label for="p-passengers">Passengers</label>
+              <input id="p-passengers" name="passengers" type="number" step="1" min="1" max="6" value="1" required>
+            </div>
+
+            <div class="field">
+              <label for="p-tolls">Tolls (USD)</label>
+              <input id="p-tolls" name="tolls" type="number" step="0.01" min="0" max="24.02" value="0" required>
+            </div>
+
+            <div class="field">
+              <label for="p-pickup-borough">Pickup borough</label>
+              <select id="p-pickup-borough" name="pickup_borough" required>
+                <option value="Manhattan" selected>Manhattan</option>
+                <option value="Queens">Queens</option>
+                <option value="Brooklyn">Brooklyn</option>
+                <option value="Bronx">Bronx</option>
+              </select>
+              <small class="field-hint">Staten Island pickups were not in the trained pipeline.</small>
+            </div>
+
+            <div class="field field-full">
+              <label for="p-dropoff-borough">Dropoff borough</label>
+              <select id="p-dropoff-borough" name="dropoff_borough" required>
+                <option value="Manhattan" selected>Manhattan</option>
+                <option value="Queens">Queens</option>
+                <option value="Brooklyn">Brooklyn</option>
+                <option value="Bronx">Bronx</option>
+                <option value="Staten Island">Staten Island</option>
+              </select>
+            </div>
+
+            <div class="form-actions field-full">
+              <button type="submit" class="btn btn-primary" id="predict-submit">
+                Predict Base Fare
+              </button>
+              <button type="button" class="btn btn-secondary" id="send-to-audit-btn">
+                Copy to Single Audit →
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card result-card">
+          <div class="card-header">
+            <h2>Prediction Result</h2>
+            <span class="badge badge-neutral">USD • Base Fare</span>
+          </div>
+
+          <div id="predict-empty" class="empty-state">
+            <p class="empty-title">Ready to estimate</p>
+            <p class="muted">Enter trip details or pick a preset and click <strong>Predict Base Fare</strong>.</p>
+          </div>
+
+          <div id="predict-result" class="result-body" hidden>
+            <div class="hero-metric">
+              <span class="hero-label">Predicted Base Fare</span>
+              <span id="pred-fare-value" class="hero-value tabular">$0.00</span>
+            </div>
+
+            <div class="stat-grid">
+              <div class="stat-box">
+                <span class="stat-label">Duration</span>
+                <span id="pred-duration" class="stat-value tabular">—</span>
+                <span id="pred-duration-sec" class="stat-sub tabular">—</span>
+              </div>
+              <div class="stat-box">
+                <span class="stat-label">Distance</span>
+                <span id="pred-distance" class="stat-value tabular">—</span>
+                <span id="pred-speed" class="stat-sub tabular">—</span>
+              </div>
+            </div>
+
+            <p class="disclaimer-inline">
+              Predictions reflect the historical Feb–Mar 2019 NYC taxi dataset and exclude tips, taxes, and post-2019 tariff adjustments.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANEL 2: SINGLE AUDIT -->
+    <section id="panel-audit" class="tabpanel" role="tabpanel" aria-labelledby="tab-audit" hidden>
+      <div class="grid-two">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Audit a Single Receipt</h2>
+              <p class="muted">Compare an actual charged base fare against the model estimate and calibrated distance-band thresholds.</p>
+            </div>
+          </div>
+
+          <div class="chip-row" aria-label="Quick fare scenarios">
+            <span class="chip-label">Test fares:</span>
+            <button type="button" class="chip" data-audit-fare="14.00">Normal ($14.00)</button>
+            <button type="button" class="chip" data-audit-fare="15.50">Review ($15.50)</button>
+            <button type="button" class="chip" data-audit-fare="22.00">High Priority ($22.00)</button>
+          </div>
+
+          <form id="audit-form" class="form-grid" novalidate>
+            <div class="field">
+              <label for="a-receipt-id">Receipt ID (optional)</label>
+              <input id="a-receipt-id" name="receipt_id" type="text" placeholder="REC-1001" value="REC-1001">
+            </div>
+
+            <div class="field">
+              <label for="a-fare">Actual charged base fare (USD)</label>
+              <input id="a-fare" name="fare" type="number" step="0.01" min="0" value="22.00" required>
+            </div>
+
+            <div class="field">
+              <label for="a-pickup">Pickup time (NYC local)</label>
+              <input id="a-pickup" name="pickup" type="datetime-local" step="1" value="2019-04-03T12:00:00" required>
+            </div>
+
+            <div class="field">
+              <label for="a-dropoff">Dropoff time (NYC local)</label>
+              <input id="a-dropoff" name="dropoff" type="datetime-local" step="1" value="2019-04-03T12:18:00" required>
+            </div>
+
+            <div class="field">
+              <label for="a-distance">Distance (miles)</label>
+              <input id="a-distance" name="distance" type="number" step="0.01" min="0.01" value="3.0" required>
+            </div>
+
+            <div class="field">
+              <label for="a-passengers">Passengers</label>
+              <input id="a-passengers" name="passengers" type="number" step="1" min="1" value="1" required>
+            </div>
+
+            <div class="field">
+              <label for="a-tolls">Tolls (USD)</label>
+              <input id="a-tolls" name="tolls" type="number" step="0.01" min="0" value="0" required>
+            </div>
+
+            <div class="field">
+              <label for="a-pickup-borough">Pickup borough</label>
+              <select id="a-pickup-borough" name="pickup_borough" required>
+                <option value="Manhattan" selected>Manhattan</option>
+                <option value="Queens">Queens</option>
+                <option value="Brooklyn">Brooklyn</option>
+                <option value="Bronx">Bronx</option>
+              </select>
+            </div>
+
+            <div class="field field-full">
+              <label for="a-dropoff-borough">Dropoff borough</label>
+              <select id="a-dropoff-borough" name="dropoff_borough" required>
+                <option value="Manhattan" selected>Manhattan</option>
+                <option value="Queens">Queens</option>
+                <option value="Brooklyn">Brooklyn</option>
+                <option value="Bronx">Bronx</option>
+                <option value="Staten Island">Staten Island</option>
+              </select>
+            </div>
+
+            <div class="form-actions field-full">
+              <button type="submit" class="btn btn-primary" id="audit-submit">
+                Run Receipt Audit
+              </button>
+            </div>
+          </form>
+        </div>
+
+        <div class="card result-card">
+          <div class="card-header">
+            <h2>Audit Verdict</h2>
+            <span id="audit-status-badge" class="badge badge-neutral" hidden>—</span>
+          </div>
+
+          <div id="audit-empty" class="empty-state">
+            <p class="empty-title">No receipt audited yet</p>
+            <p class="muted">Enter a receipt and actual charged base fare to inspect deviations and review thresholds.</p>
+          </div>
+
+          <div id="audit-result" class="result-body" hidden>
+            <div class="hero-metric">
+              <span class="hero-label">Excess vs. Expected</span>
+              <span id="audit-excess" class="hero-value tabular">$0.00</span>
+              <span id="audit-explanation" class="hero-sub">—</span>
+            </div>
+
+            <div id="audit-gauge" class="gauge-block" hidden>
+              <div class="gauge-labels">
+                <span>Expected <strong id="gauge-expected" class="tabular">—</strong></span>
+                <span>Review <strong id="gauge-review" class="tabular">—</strong></span>
+                <span>High <strong id="gauge-high" class="tabular">—</strong></span>
+              </div>
+              <div class="gauge-track" aria-hidden="true">
+                <div id="gauge-band-review" class="gauge-segment gauge-seg-review"></div>
+                <div id="gauge-band-high" class="gauge-segment gauge-seg-high"></div>
+                <div id="gauge-marker" class="gauge-marker"></div>
+              </div>
+              <p class="gauge-caption">Actual charged fare position relative to band thresholds</p>
+            </div>
+
+            <div class="stat-grid stat-grid-3">
+              <div class="stat-box">
+                <span class="stat-label">Actual Fare</span>
+                <span id="audit-actual" class="stat-value tabular">—</span>
+              </div>
+              <div class="stat-box">
+                <span class="stat-label">Predicted</span>
+                <span id="audit-predicted" class="stat-value tabular">—</span>
+              </div>
+              <div class="stat-box">
+                <span class="stat-label">Deviation</span>
+                <span id="audit-deviation" class="stat-value tabular">—</span>
+              </div>
+              <div class="stat-box">
+                <span class="stat-label">Distance Band</span>
+                <span id="audit-band" class="stat-value">—</span>
+              </div>
+              <div class="stat-box">
+                <span class="stat-label">Review Above</span>
+                <span id="audit-thresh-review" class="stat-value tabular">—</span>
+              </div>
+              <div class="stat-box">
+                <span class="stat-label">High Above</span>
+                <span id="audit-thresh-high" class="stat-value tabular">—</span>
+              </div>
+            </div>
+
+            <div class="callout">
+              <strong>Human verification required:</strong> Flagged receipts indicate statistical anomalies relative to historical base fares, not confirmed fraud.
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANEL 3: BULK CSV AUDIT -->
+    <section id="panel-bulk" class="tabpanel" role="tabpanel" aria-labelledby="tab-bulk" hidden>
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Bulk Receipt Audit (CSV)</h2>
+            <p class="muted">Upload raw NYC taxi receipts (up to 50,000 rows, 25 MB). Scored using vectorized batch inference with CSV formula-injection protection.</p>
+          </div>
+          <button type="button" id="download-sample-csv" class="btn btn-secondary btn-sm">
+            Download Sample CSV
+          </button>
+        </div>
+
+        <form id="bulk-form" class="upload-form">
+          <div class="dropzone" data-dropzone="bulk-file">
+            <input id="bulk-file" type="file" accept=".csv,text/csv" class="file-input" aria-label="Choose CSV file for bulk audit">
+            <div class="dropzone-copy">
+              <p class="dropzone-title">Drop a receipts CSV here or <span class="link-like">browse files</span></p>
+              <p class="muted">Required columns: <code>pickup</code>, <code>dropoff</code>, <code>passengers</code>, <code>distance</code>, <code>tolls</code>, <code>pickup_borough</code>, <code>dropoff_borough</code>, <code>fare</code> (optional: <code>receipt_id</code>)</p>
+              <p id="bulk-file-name" class="file-selected" hidden></p>
+            </div>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary" id="bulk-submit">Audit CSV Batch</button>
+            <button type="button" class="btn btn-secondary" id="bulk-download-btn" disabled>Download Full Report CSV</button>
+          </div>
+        </form>
+      </div>
+
+      <div id="bulk-results" class="stack-gap" hidden>
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <span class="stat-label">Total Rows</span>
+            <span id="b-total" class="kpi-value tabular">0</span>
+          </div>
+          <div class="kpi-card">
+            <span class="stat-label">Model Coverage</span>
+            <span id="b-coverage" class="kpi-value tabular">0%</span>
+          </div>
+          <div class="kpi-card">
+            <span class="stat-label">Scored Rows</span>
+            <span id="b-scored" class="kpi-value tabular">0</span>
+          </div>
+          <div class="kpi-card">
+            <span class="stat-label">Check Data / Outside Range</span>
+            <span id="b-unscored" class="kpi-value tabular">0</span>
+          </div>
+          <div class="kpi-card">
+            <span class="stat-label">Flagged Excess (USD)</span>
+            <span id="b-excess" class="kpi-value tabular">$0.00</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3>Status Breakdown</h3>
+          </div>
+          <div id="bulk-bars" class="bar-chart"></div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3>Audit Preview (First 50 Rows)</h3>
+              <p class="muted">Download the full sanitized report CSV above for all rows.</p>
+            </div>
+            <div class="table-controls">
+              <select id="bulk-status-filter" aria-label="Filter preview by status">
+                <option value="ALL">All statuses</option>
+                <option value="High priority">High priority</option>
+                <option value="Review">Review</option>
+                <option value="Normal">Normal</option>
+                <option value="Check data">Check data</option>
+                <option value="Outside range">Outside range</option>
+              </select>
+              <input id="bulk-search" type="search" placeholder="Search receipt ID…" aria-label="Search preview by receipt ID">
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th scope="col">Row</th>
+                  <th scope="col">Receipt ID</th>
+                  <th scope="col">Status</th>
+                  <th scope="col" class="num">Actual</th>
+                  <th scope="col" class="num">Expected</th>
+                  <th scope="col" class="num">Excess</th>
+                  <th scope="col" class="num">Dev %</th>
+                  <th scope="col">Band</th>
+                  <th scope="col">Reason</th>
+                </tr>
+              </thead>
+              <tbody id="bulk-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANEL 4: PRIORITY QUEUE -->
+    <section id="panel-priority" class="tabpanel" role="tabpanel" aria-labelledby="tab-priority" hidden>
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>Priority Review Queue</h2>
+            <p class="muted">Rank flagged receipts by tier (<code>High priority</code> before <code>Review</code>) and descending excess dollars. Default budget is floor(1%) of receipts.</p>
+          </div>
+        </div>
+
+        <form id="priority-form" class="upload-form">
+          <div class="dropzone" data-dropzone="priority-file">
+            <input id="priority-file" type="file" accept=".csv,text/csv" class="file-input" aria-label="Choose CSV file for priority queue">
+            <div class="dropzone-copy">
+              <p class="dropzone-title">Drop a receipts CSV here or <span class="link-like">browse files</span></p>
+              <p class="muted">Same raw NYC taxi receipt CSV format as Bulk Audit.</p>
+              <p id="priority-file-name" class="file-selected" hidden></p>
+            </div>
+          </div>
+
+          <div class="budget-row">
+            <div class="field">
+              <label for="pq-mode">Review budget mode</label>
+              <select id="pq-mode">
+                <option value="default" selected>Default — floor(1% of rows)</option>
+                <option value="pct">Custom percentage (%)</option>
+                <option value="count">Fixed receipt count</option>
+              </select>
+            </div>
+            <div class="field" id="pq-value-wrap" hidden>
+              <label for="pq-value" id="pq-value-label">Value</label>
+              <input id="pq-value" type="number" min="1" step="any" value="10">
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary" id="priority-submit">Generate Priority Queue</button>
+            <button type="button" class="btn btn-secondary" id="priority-download-btn" disabled>Download Queue CSV</button>
+          </div>
+        </form>
+      </div>
+
+      <div id="priority-results" class="stack-gap" hidden>
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <span class="stat-label">Total Rows</span>
+            <span id="pq-total" class="kpi-value tabular">0</span>
+          </div>
+          <div class="kpi-card">
+            <span class="stat-label">Flagged Total</span>
+            <span id="pq-flagged" class="kpi-value tabular">0</span>
+          </div>
+          <div class="kpi-card">
+            <span class="stat-label">Budget Cap</span>
+            <span id="pq-budget" class="kpi-value tabular">0</span>
+          </div>
+          <div class="kpi-card">
+            <span class="stat-label">Returned Rows</span>
+            <span id="pq-returned" class="kpi-value tabular">0</span>
+          </div>
+          <div class="kpi-card">
+            <span class="stat-label">Coverage</span>
+            <span id="pq-coverage" class="kpi-value tabular">0%</span>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <h3>Ranked Review Queue</h3>
+            <span class="badge badge-neutral">Human Review Required</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th scope="col" class="num">Rank</th>
+                  <th scope="col">Receipt ID</th>
+                  <th scope="col">Status</th>
+                  <th scope="col" class="num">Actual</th>
+                  <th scope="col" class="num">Expected</th>
+                  <th scope="col" class="num">Excess</th>
+                  <th scope="col" class="num">Dev %</th>
+                  <th scope="col">Band</th>
+                </tr>
+              </thead>
+              <tbody id="priority-tbody"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- PANEL 5: MODEL & EVALUATE -->
+    <section id="panel-model" class="tabpanel" role="tabpanel" aria-labelledby="tab-model" hidden>
+      <div class="grid-two">
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Loaded Model Metadata</h2>
+              <p class="muted">Live inspection of the fitted <code>pipeline.pkl</code> loaded at server startup.</p>
+            </div>
+            <button type="button" id="refresh-model-info" class="btn btn-secondary btn-sm">Refresh</button>
+          </div>
+          <div id="model-info-body" class="stack-gap">
+            <p class="muted">Loading model metadata…</p>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h2>Evaluate Model (CSV)</h2>
+              <p class="muted">Upload a labeled CSV (raw NYC taxi format or 25-feature preprocessed format such as <code>cleaned_taxi_data.csv</code>).</p>
+            </div>
+          </div>
+
+          <form id="eval-form" class="upload-form">
+            <div class="dropzone" data-dropzone="eval-file">
+              <input id="eval-file" type="file" accept=".csv,text/csv" class="file-input" aria-label="Choose labeled CSV for evaluation">
+              <div class="dropzone-copy">
+                <p class="dropzone-title">Drop a labeled CSV here or <span class="link-like">browse files</span></p>
+                <p class="muted">Must include actual base fare column named <code>fare</code>.</p>
+                <p id="eval-file-name" class="file-selected" hidden></p>
+              </div>
+            </div>
+            <div class="form-actions">
+              <button type="submit" class="btn btn-primary" id="eval-submit">Run Evaluation</button>
+            </div>
+          </form>
+
+          <div id="eval-results" class="stack-gap" hidden>
+            <div class="stat-grid stat-grid-3">
+              <div class="stat-box">
+                <span class="stat-label">R² Score</span>
+                <span id="ev-r2" class="stat-value tabular">—</span>
+              </div>
+              <div class="stat-box">
+                <span class="stat-label">MAE (USD)</span>
+                <span id="ev-mae" class="stat-value tabular">—</span>
+              </div>
+              <div class="stat-box">
+                <span class="stat-label">RMSE (USD)</span>
+                <span id="ev-rmse" class="stat-value tabular">—</span>
+              </div>
+              <div class="stat-box">
+                <span class="stat-label">MSE (USD²)</span>
+                <span id="ev-mse" class="stat-value tabular">—</span>
+              </div>
+              <div class="stat-box">
+                <span class="stat-label">Within $2</span>
+                <span id="ev-within2" class="stat-value tabular">—</span>
+              </div>
+              <div class="stat-box">
+                <span class="stat-label">Coverage</span>
+                <span id="ev-coverage" class="stat-value tabular">—</span>
+              </div>
+            </div>
+            <p id="ev-meta" class="muted"></p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <span>FareCheck Inference &amp; Auditing Console</span>
+      <span>Suspicious receipts require human verification and are not confirmed fraud.</span>
+    </div>
+  </footer>
+
+  <!-- Optional API Key Modal -->
+  <dialog id="api-key-dialog" class="dialog">
+    <form method="dialog" id="api-key-form" class="dialog-body">
+      <div class="card-header">
+        <h2>API Key Authentication</h2>
+        <button type="button" id="api-key-close" class="btn-dismiss" aria-label="Close dialog">×</button>
+      </div>
+      <p class="muted">Optional. Only required if your server sets the <code>API_KEY</code> environment variable. Stored in this browser tab's session storage only.</p>
+      <div class="field">
+        <label for="api-key-input">X-API-Key</label>
+        <input id="api-key-input" type="password" autocomplete="off" placeholder="Leave blank if auth is disabled">
+      </div>
+      <div class="form-actions">
+        <button type="submit" value="save" class="btn btn-primary">Save Key</button>
+        <button type="button" id="api-key-clear" class="btn btn-secondary">Clear</button>
+      </div>
+    </form>
+  </dialog>
+
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
